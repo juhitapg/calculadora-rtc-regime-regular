@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import br.gov.serpro.rtc.api.model.roc.ROCDomain;
 import br.gov.serpro.rtc.api.model.xml.TipoDocumentoDTO;
+import br.gov.serpro.rtc.api.model.xml.XmlValidationReport;
 import br.gov.serpro.rtc.api.model.xml.enumeration.TipoDocumento;
 import br.gov.serpro.rtc.api.model.xml.enumeration.TipoXml;
 import io.swagger.v3.oas.annotations.Operation;
@@ -61,6 +62,14 @@ public interface XMLControllerOpenApi {
                     @Content(mediaType = APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)) }) })
     ResponseEntity<Boolean> validate(
             @RequestBody(description = "XML a ser validado", required = true, content = @Content(mediaType = APPLICATION_XML_VALUE, schema = @Schema(type = "string"))) String xml,
+            @Parameter(description = "Tipo do XML", required = true) @RequestParam TipoDocumento tipo,
+            @Parameter(description = "Subtipo do XML", required = true) @RequestParam TipoXml subtipo);
+
+    @Operation(summary = "Relatório detalhado de validação XML",
+            description = "Valida o XML por schema e, para NFe, compara os tributos com os valores recalculados.")
+    ResponseEntity<XmlValidationReport> validateReport(
+            @RequestBody(description = "XML a ser validado", required = true,
+                    content = @Content(mediaType = APPLICATION_XML_VALUE, schema = @Schema(type = "string"))) String xml,
             @Parameter(description = "Tipo do XML", required = true) @RequestParam TipoDocumento tipo,
             @Parameter(description = "Subtipo do XML", required = true) @RequestParam TipoXml subtipo);
     

@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>XML Validator</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: #1f2937;
+      background: #f3f6fa;
+      font-synthesis: none;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+    }
+
+    main {
+      width: min(100% - 32px, 720px);
+      margin: 56px auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      color: #172b4d;
+      font-size: clamp(1.8rem, 5vw, 2.4rem);
+    }
+
+    header p {
+      margin: 0;
+      color: #526174;
+      line-height: 1.55;
+    }
+
+    .card {
+      padding: clamp(20px, 5vw, 32px);
+      border: 1px solid #dbe3ec;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 8px 28px rgb(31 48 71 / 8%);
+    }
+
+    .field {
+      margin-bottom: 22px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 8px;
+      color: #26374a;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    input[type="file"],
+    select {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid #aebdcc;
+      border-radius: 7px;
+      background: #fff;
+      color: #172b4d;
+      font: inherit;
+    }
+
+    input[type="file"] {
+      padding: 8px;
+    }
+
+    input:focus-visible,
+    select:focus-visible,
+    button:focus-visible {
+      outline: 3px solid #8bb8ff;
+      outline-offset: 2px;
+    }
+
+    .hint,
+    #fileName {
+      margin: 7px 0 0;
+      color: #617186;
+      font-size: 0.88rem;
+    }
+
+    #fileName:empty {
+      display: none;
+    }
+
+    button {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 7px;
+      background: #0759a5;
+      color: #fff;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled) {
+      background: #064982;
+    }
+
+    button:disabled {
+      background: #9aabba;
+      cursor: not-allowed;
+    }
+
+    .notice {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .notice[hidden] {
+      display: none;
+    }
+
+    .notice.info {
+      border-color: #b8d5f4;
+      background: #eef6ff;
+      color: #174b7d;
+    }
+
+    .notice.success {
+      border-color: #9dd6b2;
+      background: #edfaf1;
+      color: #155c32;
+    }
+
+    .notice.warning {
+      border-color: #f0d28a;
+      background: #fff8e6;
+      color: #6b4a00;
+    }
+
+    .notice.error {
+      border-color: #e5aaaa;
+      background: #fff1f1;
+      color: #8b2020;
+    }
+
+    .xml-preview {
+      max-height: 420px;
+      margin: 16px 0 0;
+      padding: 16px;
+      overflow: auto;
+      border: 1px solid #dbe3ec;
+      border-radius: 8px;
+      font: 0.88rem/1.55 Consolas, "Courier New", monospace;
+      white-space: pre;
+    }
+
+    .xml-preview[hidden] {
+      display: none;
+    }
+
+    .xml-line {
+      display: block;
+      min-height: 1.55em;
+      padding: 1px 5px;
+      border-left: 3px solid transparent;
+    }
+
+    .xml-line.valid {
+      border-color: #218344;
+      background: #effaf2;
+      color: #176b38;
+    }
+
+    .xml-line.invalid {
+      border-color: #c62828;
+      background: #fff0f0;
+      color: #a12626;
+    }
+
+    .xml-line.unverified {
+      border-color: #b77900;
+      background: #fff8e6;
+      color: #6b4a00;
+    }
+
+    .line-issues {
+      margin: 14px 0 0;
+      padding-left: 24px;
+      color: #8b2020;
+      line-height: 1.5;
+    }
+
+    .line-issues[hidden] {
+      display: none;
+    }
+
+    @media (max-width: 520px) {
+      main {
+        margin: 28px auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>XML Validator</h1>
+      <p>Upload an NFe to check its schema, recalculate its taxes, and compare calculated values with the XML.</p>
+    </header>
+
+    <section class="card" aria-label="Validate an XML document">
+      <form id="validatorForm">
+        <div class="field">
+          <label for="xmlFile">XML file</label>
+          <input id="xmlFile" name="xmlFile" type="file" accept=".xml,application/xml,text/xml" required>
+          <p class="hint" id="fileHelp">Choose an .xml file from your device.</p>
+          <p id="fileName" aria-live="polite"></p>
+        </div>
+
+        <div class="field">
+          <label for="documentType">Document type</label>
+          <select id="documentType" name="tipo" required disabled>
+            <option value="">Loading supported types...</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="xmlSubtype">XML schema type</label>
+          <select id="xmlSubtype" name="subtipo" required>
+            <option value="">Choose a schema type</option>
+            <option value="grupo">Group (grupo)</option>
+            <option value="nota">Invoice (nota)</option>
+          </select>
+          <p class="hint" id="schemaHint">Choose the schema that matches your XML root element.</p>
+        </div>
+
+        <button id="submitButton" type="submit" disabled>Check XML</button>
+      </form>
+
+      <div id="result" class="notice info" role="status" aria-live="polite" hidden></div>
+      <pre id="xmlPreview" class="xml-preview" aria-label="XML validation result" hidden><code id="xmlLines"></code></pre>
+      <ol id="lineIssues" class="line-issues" aria-label="XML mismatches" hidden></ol>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("validatorForm");
+    const fileInput = document.getElementById("xmlFile");
+    const fileName = document.getElementById("fileName");
+    const documentType = document.getElementById("documentType");
+    const xmlSubtype = document.getElementById("xmlSubtype");
+    const schemaHint = document.getElementById("schemaHint");
+    const submitButton = document.getElementById("submitButton");
+    const result = document.getElementById("result");
+    const xmlPreview = document.getElementById("xmlPreview");
+    const xmlLines = document.getElementById("xmlLines");
+    const lineIssues = document.getElementById("lineIssues");
+    let typesLoaded = false;
+    let isSubmitting = false;
+
+    function apiUrl(endpoint = "validate/report") {
+      return new URL(`calculadora/xml/${endpoint}`, window.location.href);
+    }
+
+    function updateSubmitButton() {
+      submitButton.disabled = isSubmitting
+        || !typesLoaded
+        || !fileInput.files.length
+        || !documentType.value
+        || !xmlSubtype.value;
+      submitButton.textContent = isSubmitting ? "Checking XML..." : "Check XML";
+    }
+
+    function updateSchemaHint() {
+      schemaHint.textContent = documentType.value === "nfe"
+        ? "For NFe, roots <NFe>, <enviNFe>, and <nfeProc> use Invoice (nota); root <infNFe> uses Group (grupo). The XML must also declare the NFe namespace: http://www.portalfiscal.inf.br/nfe."
+        : "Choose the schema that matches your XML root element.";
+    }
+
+    function showMessage(kind, message) {
+      result.className = `notice ${kind}`;
+      result.textContent = message;
+      result.hidden = false;
+    }
+
+    function showXmlPreview(report) {
+      xmlLines.replaceChildren();
+      lineIssues.replaceChildren();
+      const issuesByLine = new Map();
+      for (const issue of report.issues || []) {
+        if (!issuesByLine.has(issue.line)) {
+          issuesByLine.set(issue.line, []);
+        }
+        issuesByLine.get(issue.line).push(issue);
+        if (issue.severity === "invalid" || issue.severity === "warning") {
+          const item = document.createElement("li");
+          item.textContent = `Line ${issue.line}: ${issue.message}`;
+          lineIssues.append(item);
+        }
+      }
+
+      const lines = report.xml.split(/\r?\n/);
+      lines.forEach((text, index) => {
+        const number = index + 1;
+        const issues = issuesByLine.get(number) || [];
+        const status = issues.some((issue) => issue.severity === "invalid")
+          ? "invalid"
+          : issues.some((issue) => issue.severity === "unverified")
+            ? "unverified"
+            : issues.some((issue) => issue.severity === "valid")
+              ? "valid"
+              : report.schemaValid && report.businessChecksPerformed
+                ? "valid"
+                : "unverified";
+        const line = document.createElement("span");
+        line.className = `xml-line ${status}`;
+        line.textContent = `${String(number).padStart(4, " ")} | ${text}`;
+        xmlLines.append(line);
+      });
+
+      xmlPreview.hidden = !report.xml;
+      lineIssues.hidden = lineIssues.childElementCount === 0;
+    }
+
+    function showRejectedXml(xml, message) {
+      if (xml) {
+        showXmlPreview({
+          xml,
+          schemaValid: false,
+          businessChecksPerformed: false,
+          issues: xml.split(/\r?\n/).map((_, index) => ({
+            line: index + 1,
+            severity: "invalid",
+            message
+          }))
+        });
+      }
+    }
+
+    async function responseMessage(response) {
+      const body = await response.text();
+      if (!body) {
+        return `The server returned HTTP ${response.status}.`;
+      }
+
+      try {
+        const details = JSON.parse(body);
+        if (typeof details === "string") {
+          return details;
+        }
+        const message = [details.detail, details.message, details.title]
+          .filter((part) => typeof part === "string" && part.trim())
+          .join(" — ");
+        return message || JSON.stringify(details, null, 2);
+      } catch {
+        return body;
+      }
+    }
+
+    async function loadDocumentTypes() {
+      try {
+        const response = await fetch(apiUrl("validate"), {
+          headers: { Accept: "application/json" }
+        });
+        if (!response.ok) {
+          throw new Error(await responseMessage(response));
+        }
+
+        const types = await response.json();
+        if (!Array.isArray(types) || types.length === 0) {
+          throw new Error("The API did not return any supported document types.");
+        }
+
+        documentType.replaceChildren(new Option("Choose a document type", ""));
+        for (const type of types) {
+          if (!type.nome || !type.mnemonico) {
+            throw new Error("The API returned an invalid document type.");
+          }
+          const label = type.versaoNotaTecnica
+            ? `${type.nome} — ${type.versaoNotaTecnica}`
+            : type.nome;
+          documentType.add(new Option(label, type.mnemonico));
+        }
+
+        typesLoaded = true;
+        documentType.disabled = false;
+        result.hidden = true;
+      } catch (error) {
+        documentType.replaceChildren(new Option("Could not load document types", ""));
+        showMessage("error", `Could not load supported document types. ${error.message}`);
+      }
+      updateSubmitButton();
+    }
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      fileName.textContent = file ? `Selected: ${file.name}` : "";
+      result.hidden = true;
+      xmlPreview.hidden = true;
+      lineIssues.hidden = true;
+      updateSubmitButton();
+    });
+
+    documentType.addEventListener("change", () => {
+      updateSchemaHint();
+      result.hidden = true;
+      xmlPreview.hidden = true;
+      lineIssues.hidden = true;
+      updateSubmitButton();
+    });
+
+    xmlSubtype.addEventListener("change", () => {
+      result.hidden = true;
+      xmlPreview.hidden = true;
+      lineIssues.hidden = true;
+      updateSubmitButton();
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const file = fileInput.files[0];
+      if (!file || !file.name.toLowerCase().endsWith(".xml")) {
+        showMessage("error", "Choose a file with the .xml extension.");
+        return;
+      }
+
+      isSubmitting = true;
+      result.hidden = true;
+      xmlPreview.hidden = true;
+      lineIssues.hidden = true;
+      updateSubmitButton();
+
+      let xml = "";
+      try {
+        xml = await file.text();
+        if (!xml.trim()) {
+          throw new Error("The selected XML file is empty.");
+        }
+
+        const url = apiUrl();
+        url.searchParams.set("tipo", documentType.value);
+        url.searchParams.set("subtipo", xmlSubtype.value);
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/xml;charset=UTF-8"
+          },
+          body: xml
+        });
+
+        if (!response.ok) {
+          throw new Error(await responseMessage(response));
+        }
+
+        const report = await response.json();
+        if (typeof report.xml !== "string" || typeof report.schemaValid !== "boolean"
+            || !Array.isArray(report.issues)) {
+          throw new Error("The API returned an unexpected validation report.");
+        }
+
+        showXmlPreview(report);
+        const hasErrors = report.issues.some((issue) => issue.severity === "invalid");
+        const kind = hasErrors ? "error" : report.businessChecksPerformed ? "success" : "warning";
+        const status = hasErrors
+          ? "Found XML errors or tax mismatches. Red lines identify values to correct."
+          : report.businessChecksPerformed
+            ? "XML schema and calculated tax values match."
+            : "XML schema passed, but business checks were not completed.";
+        const notes = Array.isArray(report.messages) ? report.messages.join(" ") : "";
+        showMessage(kind, [status, notes].filter(Boolean).join(" "));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        showRejectedXml(xml, message);
+        showMessage("error", `Validation failed. ${message}`);
+      } finally {
+        isSubmitting = false;
+        updateSubmitButton();
+      }
+    });
+
+    loadDocumentTypes();
+  </script>
+</body>
+</html>

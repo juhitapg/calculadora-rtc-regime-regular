@@ -2,6 +2,7 @@ package br.gov.serpro.rtc.testesintegracao.xml;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
@@ -64,5 +65,23 @@ class XmlControllerValidacaoTest {
                 .content(xml))
             .andExpect(status().isOk())
             .andExpect(content().string("true"));
+    }
+
+    @org.junit.jupiter.api.Test
+    @DisplayName("Deve retornar relatório detalhado de validação XML")
+    void deveRetornarRelatorioDetalhadoDeValidacaoXml() throws Exception {
+        final Resource resource = resourceLoader.getResource("classpath:entradas/xml/nfe.xml");
+        final String xml = StreamUtils.copyToString(resource.getInputStream(), StandardCharsets.UTF_8);
+
+        mockMvc.perform(post("/calculadora/xml/validate/report")
+                .param("tipo", TipoDocumento.NFE.getMnemonico())
+                .param("subtipo", TipoXml.GRUPO.toJson())
+                .contentType(MediaType.APPLICATION_XML)
+                .content(xml))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.schemaValid").value(true))
+            .andExpect(jsonPath("$.businessChecksPerformed").value(false))
+            .andExpect(jsonPath("$.xml").isNotEmpty())
+            .andExpect(jsonPath("$.issues").isArray());
     }
 }

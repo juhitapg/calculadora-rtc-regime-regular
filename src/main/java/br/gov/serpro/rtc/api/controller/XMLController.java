@@ -15,11 +15,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.gov.serpro.rtc.api.model.roc.ROCDomain;
 import br.gov.serpro.rtc.api.model.xml.TipoDocumentoDTO;
+import br.gov.serpro.rtc.api.model.xml.XmlValidationReport;
 import br.gov.serpro.rtc.api.model.xml.enumeration.TipoDocumento;
 import br.gov.serpro.rtc.api.model.xml.enumeration.TipoXml;
 import br.gov.serpro.rtc.api.openapi.controller.XMLControllerOpenApi;
 import br.gov.serpro.rtc.domain.service.VersaoAplicacaoService;
 import br.gov.serpro.rtc.domain.service.xml.XmlService;
+import br.gov.serpro.rtc.domain.service.xml.XmlValidationReportService;
 import jakarta.xml.bind.JAXBException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 public class XMLController implements XMLControllerOpenApi {
     
     private final XmlService xmlService;
+    private final XmlValidationReportService xmlValidationReportService;
     private final VersaoAplicacaoService versaoAplicacaoService;
     
     @Override
@@ -70,6 +73,17 @@ public class XMLController implements XMLControllerOpenApi {
             @RequestParam TipoXml subtipo) {
         boolean valido = xmlService.validarXml(xml, tipo, subtipo);
         return ResponseEntity.ok(valido);
+    }
+
+    @Override
+    @PostMapping(
+        value = "validate/report",
+        consumes = APPLICATION_XML_VALUE,
+        produces = APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<XmlValidationReport> validateReport(@RequestBody String xml,
+            @RequestParam TipoDocumento tipo, @RequestParam TipoXml subtipo) {
+        return ResponseEntity.ok(xmlValidationReportService.validate(xml, tipo, subtipo));
     }
     
     @Override
